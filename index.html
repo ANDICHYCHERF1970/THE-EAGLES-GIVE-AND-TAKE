@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>2026 Placement Picker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #111;
+  color: #fff;
+  text-align: center;
+}
+
+h1 {
+  margin: 15px 0 5px;
+  font-size: 22px;
+}
+
+p {
+  margin: 5px 0 15px;
+  font-size: 14px;
+  color: #ccc;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 15px;
+}
+
+.box {
+  background: #444;
+  height: 95px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.box span.num {
+  font-size: 26px;
+  font-weight: bold;
+}
+
+.box span.name {
+  font-size: 13px;
+  margin-top: 4px;
+  color: #e0e0e0;
+}
+
+.box.taken {
+  background: #2ecc71;
+  cursor: not-allowed;
+}
+
+.locked {
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+footer {
+  font-size: 12px;
+  margin-bottom: 10px;
+  color: #aaa;
+}
+</style>
+</head>
+
+<body>
+
+<h1>2026 Placement Picker</h1>
+<p>Tap a box, enter your name, and lock your number</p>
+
+<div class="grid" id="grid"></div>
+
+<footer>Live • Real-Time • Auto-Locked</footer>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// 🔥 REPLACE WITH YOUR FIREBASE CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyD42ZwMVfJ-g8iUWgNPc9bWOeCpFE7XEgc",
+  authDomain: "the-eagles-give-and-take.firebaseapp.com",
+  databaseURL: "https://the-eagles-give-and-take-default-rtdb.firebaseio.com",
+  projectId: "the-eagles-give-and-take",
+  storageBucket: "the-eagles-give-and-take.firebasestorage.app",
+  messagingSenderId: "593501435122",
+  appId: "1:593501435122:web:d415f635dcdebb9e15cc6b"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const ref = db.ref("numbers");
+
+// Initialize numbers if empty
+ref.once("value", snap => {
+  if (!snap.exists()) {
+    const data = {};
+    for (let i = 1; i <= 10; i++) {
+      data[i] = { taken: false, name: "" };
+    }
+    ref.set(data);
+  }
+});
+
+const grid = document.getElementById("grid");
+
+ref.on("value", snap => {
+  grid.innerHTML = "";
+  const data = snap.val();
+  let allTaken = true;
+
+  Object.keys(data).forEach(num => {
+    const box = document.createElement("div");
+    box.className = "box";
+
+    if (data[num].taken) {
+      box.classList.add("taken");
+      box.innerHTML = `
+        <span class="num">${num}</span>
+        <span class="name">${data[num].name}</span>
+      `;
+    } else {
+      allTaken = false;
+      box.innerHTML = `<span class="num">Tap</span>`;
+      box.onclick = () => {
+        const name = prompt("Enter your name:");
+        if (name && name.trim() !== "") {
+          ref.child(num).set({
+            taken: true,
+            name: name.trim()
+          });
+        }
+      };
+    }
+
+    grid.appendChild(box);
+  });
+
+  if (allTaken) grid.classList.add("locked");
+});
+</script>
+
+</body>
+</html>
